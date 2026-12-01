@@ -9,6 +9,7 @@ use DOMXPath;
 use Emico\CodeCept\Test\Unit;
 use Magento\Catalog\Model\Layer;
 use Magento\Catalog\Model\Layer\State;
+use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Escaper;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Translate\InlineInterface;
@@ -86,7 +87,8 @@ class ViewTemplateTest extends Unit
 
     private function render(Navigation $block): string
     {
-        $templateFile = dirname(__DIR__, 6) . '/src/view/frontend/templates/layer/view.phtml';
+        $templateFile = (new ComponentRegistrar())->getPath(ComponentRegistrar::MODULE, 'Tweakwise_TweakwiseHyva')
+            . '/view/frontend/templates/layer/view.phtml';
         $engine = new Php(Mockery::mock(ObjectManagerInterface::class));
 
         return $engine->render($block, $templateFile, ['block' => $block, 'escaper' => $this->createEscaper()]);

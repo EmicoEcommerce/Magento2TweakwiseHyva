@@ -8,6 +8,7 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Emico\CodeCept\Test\Unit;
+use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Escaper;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Translate\InlineInterface;
@@ -75,7 +76,8 @@ class AssistantTemplateTest extends Unit
         $block = Mockery::mock(Navigation::class);
         $block->shouldReceive('getData')->with('tweakwise_assistant_view_model')->andReturn($viewModel);
 
-        $templateFile = dirname(__DIR__, 6) . '/src/view/frontend/templates/layer/assistant.phtml';
+        $templateFile = (new ComponentRegistrar())->getPath(ComponentRegistrar::MODULE, 'Tweakwise_TweakwiseHyva')
+            . '/view/frontend/templates/layer/assistant.phtml';
         $engine = new Php(Mockery::mock(ObjectManagerInterface::class));
         $html = $engine->render($block, $templateFile, ['block' => $block, 'escaper' => $this->createEscaper()]);
 
