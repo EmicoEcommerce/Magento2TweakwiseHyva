@@ -480,7 +480,31 @@ use Magento\Framework\View\Element\Template;
 
                 const filters = document.querySelector(this.filterSelector);
                 if (newAssistant && filters && filters.parentNode) {
+                    this.ajaxLoadAssistantAssets(wrapper);
                     filters.parentNode.insertBefore(newAssistant, filters);
+                }
+            },
+
+            /**
+             * Scripts in ajax html are not executed, so the assistant component has to be loaded when the page
+             * was rendered without the assistant
+             */
+            ajaxLoadAssistantAssets(wrapper) {
+                if (typeof window.initTweakwiseAssistant === 'function') {
+                    return;
+                }
+
+                const newStyle = wrapper.querySelector('style[data-tw-assistant-style]');
+                const newScript = wrapper.querySelector('script[data-tw-assistant-script]');
+
+                if (newStyle) {
+                    document.head.appendChild(newStyle);
+                }
+
+                if (newScript) {
+                    const script = document.createElement('script');
+                    script.text = newScript.text;
+                    document.head.appendChild(script);
                 }
             },
 
