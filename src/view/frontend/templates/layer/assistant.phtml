@@ -93,11 +93,11 @@ $inputId = 'tw-assistant-input';
                 </template>
                 <div class="flex flex-col items-start gap-1" role="status" aria-busy="true" x-show="pending" x-cloak>
                     <span class="text-xs text-gray-600" x-text="options.labels.assistant"></span>
-                    <p class="flex gap-1 px-3 py-3 bg-white border border-container rounded-lg">
+                    <p class="tw-assistant__typing px-3 py-2 bg-white border border-container rounded-lg">
                         <span class="sr-only" x-text="options.labels.responding"></span>
-                        <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce" aria-hidden="true"></span>
-                        <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]" aria-hidden="true"></span>
-                        <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:300ms]" aria-hidden="true"></span>
+                        <span class="tw-assistant__dot" aria-hidden="true"></span>
+                        <span class="tw-assistant__dot" aria-hidden="true"></span>
+                        <span class="tw-assistant__dot" aria-hidden="true"></span>
                     </p>
                 </div>
             </div>
@@ -138,7 +138,7 @@ $inputId = 'tw-assistant-input';
                 <?= $escaper->escapeHtml(__('Search')) ?>
             </button>
         </form>
-        <div class="flex items-center justify-between gap-2">
+        <div class="tw-assistant__actions flex items-center justify-between gap-2">
             <button type="button" class="inline-flex items-center gap-1 text-sm text-primary hover:underline" data-role="tw-assistant-reset" @click="reset()">
                 <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24"
                      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -161,6 +161,56 @@ $inputId = 'tw-assistant-input';
 <style>
     .tw-assistant-open #facet-filter-form {
         display: none;
+    }
+
+    .tw-assistant-facet [data-role="tw-assistant-panel"] {
+        row-gap: 0.75rem;
+    }
+
+    .tw-assistant-facet .tw-assistant__actions {
+        margin-top: 0.5rem;
+    }
+
+    .tw-assistant__typing {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-height: 2.25rem;
+    }
+
+    .tw-assistant__dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: .35;
+        animation: tw-assistant-dot 1s infinite ease-in-out;
+    }
+
+    .tw-assistant__dot:nth-of-type(3) {
+        animation-delay: .15s;
+    }
+
+    .tw-assistant__dot:nth-of-type(4) {
+        animation-delay: .3s;
+    }
+
+    @keyframes tw-assistant-dot {
+        0%, 80%, 100% {
+            opacity: .35;
+            transform: translateY(0);
+        }
+
+        40% {
+            opacity: 1;
+            transform: translateY(-4px);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tw-assistant__dot {
+            animation: none;
+        }
     }
 </style>
 
