@@ -158,7 +158,7 @@ $inputId = 'tw-assistant-input';
     </div>
 </section>
 
-<style>
+<style data-tw-assistant-style>
     .tw-assistant-open #facet-filter-form {
         display: none;
     }
@@ -214,7 +214,7 @@ $inputId = 'tw-assistant-input';
     }
 </style>
 
-<script>
+<script data-tw-assistant-script>
     'use strict';
 
     function initTweakwiseAssistant(config) {
@@ -275,6 +275,15 @@ $inputId = 'tw-assistant-input';
                         this.focusInput();
                     }
                 }
+            },
+
+            /**
+             * Called by Alpine when ajax navigation replaces the assistant, so a pending request of the old
+             * component can no longer load its result over the new one.
+             */
+            destroy() {
+                this.abort();
+                this.stopReveal();
             },
 
             // ------- State
