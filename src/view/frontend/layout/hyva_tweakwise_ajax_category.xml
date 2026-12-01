@@ -17,6 +17,14 @@
     <update handle="hyva_catalog_category_view_type_layered"/>
     <update handle="hyva_catalog_category_view"/>
     <block class="Magento\Framework\View\Element\FormKey" name="formkey"/>
+    <!-- The content container above is redeclared, which drops the banner added by the base ajax layout -->
+    <referenceContainer name="content">
+        <block class="Tweakwise\Magento2Tweakwise\Block\Navigation\SearchBanner\SearchBannerRenderer" name="navigation.search.banner.container.top" template="Tweakwise_Magento2Tweakwise::searchbanner/search.banner.container.top.phtml">
+            <arguments>
+                <argument name="tweakwise_navigation_context" xsi:type="object">Tweakwise\Magento2Tweakwise\Model\NavigationConfig\Category</argument>
+            </arguments>
+        </block>
+    </referenceContainer>
     <!-- Remove featured products from content as it would be rendered again in ajax call which is not needed -->
     <referenceBlock name="tweakwise.catalog.product.featured.before" remove="true"/>
 </layout>

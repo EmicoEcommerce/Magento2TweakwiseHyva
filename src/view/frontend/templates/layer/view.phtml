@@ -15,12 +15,15 @@ use Magento\LayeredNavigation\Block\Navigation;
 /** @var Navigation $block */
 /** @var \Magento\Framework\Escaper $escaper */
 
-if (!$block->canShowBlock()) {
+$canShowBlock = $block->canShowBlock();
+$assistantHtml = $block->fetchView($block->getTemplateFile('Tweakwise_Magento2Tweakwise::layer/assistant.phtml'));
+// The AI Shopping Assistant stays available when its answer has no results and thereby no filters
+if (!$canShowBlock && trim($assistantHtml) === '') {
     return;
 }
 
 /** @var $filters Filter[] */
-$filters = $block->getFilters();
+$filters = $canShowBlock ? $block->getFilters() : [];
 
 /** @var NavigationConfig $tweakwiseNavigationConfig */
 $tweakwiseNavigationConfig = $block->getData('tweakwise_navigation_config');
@@ -64,6 +67,7 @@ if ($renderFilterButton) {
         </div>
 
         <div class="block-content filter-content pt-2" x-show="isMobile && blockOpen || !isMobile">
+            <?= /* @noEscape */ $assistantHtml ?>
             <form id="facet-filter-form"
                 <?php if ($jsFormConfig): ?>
                     x-data="tweakwiseNavigationForm()"

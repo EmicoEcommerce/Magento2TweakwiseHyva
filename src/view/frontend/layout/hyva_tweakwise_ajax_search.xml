@@ -17,4 +17,12 @@
     <update handle="hyva_catalogsearch_result_index"/>
     <move element="catalogsearch.leftnav" destination="sidebar.main" before="-"/>
     <block class="Magento\Framework\View\Element\FormKey" name="formkey"/>
+    <!-- The content container above is redeclared, which drops the banner added by the base ajax layout -->
+    <referenceContainer name="content">
+        <block ifconfig="tweakwise/search/searchbanner" class="Tweakwise\Magento2Tweakwise\Block\Navigation\SearchBanner\SearchBannerRenderer" name="navigation.search.banner.container.top" template="Tweakwise_Magento2Tweakwise::searchbanner/search.banner.container.top.phtml">
+            <arguments>
+                <argument name="tweakwise_navigation_context" xsi:type="object">Tweakwise\Magento2Tweakwise\Model\NavigationConfig\Search</argument>
+            </arguments>
+        </block>
+    </referenceContainer>
 </layout>
