@@ -28,6 +28,8 @@ use Magento\Framework\View\Element\Template;
             filterSelector: '#facet-filter-form',
             productListSelector: '.products.wrapper',
             toolbarSelector: '.toolbar.toolbar-products',
+            assistantSelector: '[data-tw-assistant]',
+            searchBannerSelector: '[data-tw-search-banner]',
             isLoading: false,
             currentXhr: null,
             countFetchController: null,
@@ -406,10 +408,15 @@ use Magento\Framework\View\Element\Template;
                     document.querySelector('head').appendChild(script);
                 }
 
+                // Before other blocks are moved out of the response, as banners can be part of them
+                this.ajaxUpdateSearchBanners(wrapper);
+
                 if (newFilters) {
                     const oldFilters = document.querySelector(filterSelector);
                     this.replaceNode(oldFilters, newFilters)
                 }
+
+                this.ajaxUpdateAssistant(wrapper);
 
                 const newToolbarFirst = newToolbar[0];
                 const newToolbarLast = newToolbar[1];
@@ -434,6 +441,46 @@ use Magento\Framework\View\Element\Template;
                 if (newToolbarLast && toolbars) {
                     const oldToolbarLast = toolbars[1]
                     this.replaceNode(oldToolbarLast, newToolbarLast);
+                }
+            },
+
+            /**
+             * Search banners live outside the replaced blocks, sync each location with the response
+             */
+            ajaxUpdateSearchBanners(wrapper) {
+                document.querySelectorAll(this.searchBannerSelector).forEach((element) => {
+                    const newBanner = wrapper.querySelector(
+                        `[data-tw-search-banner="${element.dataset.twSearchBanner}"]`
+                    );
+                    element.innerHTML = newBanner ? newBanner.innerHTML : '';
+                });
+            },
+
+            /**
+             * The AI Shopping Assistant is rendered above the filter form, it is re-rendered with the context of the
+             * new result
+             */
+            ajaxUpdateAssistant(wrapper) {
+                const oldAssistant = document.querySelector(this.assistantSelector);
+                const newAssistant = wrapper.querySelector(this.assistantSelector);
+
+                if (oldAssistant && newAssistant) {
+                    this.replaceNode(oldAssistant, newAssistant);
+                    return;
+                }
+
+                if (oldAssistant) {
+                    const openBlock = oldAssistant.closest('.tw-assistant-open');
+                    if (openBlock) {
+                        openBlock.classList.remove('tw-assistant-open');
+                    }
+                    oldAssistant.remove();
+                    return;
+                }
+
+                const filters = document.querySelector(this.filterSelector);
+                if (newAssistant && filters && filters.parentNode) {
+                    filters.parentNode.insertBefore(newAssistant, filters);
                 }
             },
 

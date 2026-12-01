@@ -1,0 +1,635 @@
+<?php
+
+/**
+ * Tweakwise (https://www.tweakwise.com/) - All Rights Reserved
+ *
+ * @copyright Copyright (c) 2017-2026 Tweakwise.com B.V. (https://www.tweakwise.com)
+ * @license   http://opensource.org/licenses/osl-3.0.php  Open Software License (OSL 3.0)
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\LayeredNavigation\Block\Navigation;
+use Tweakwise\Magento2Tweakwise\ViewModel\Assistant;
+
+/** @var Navigation $block */
+/** @var Escaper $escaper */
+
+/** @var Assistant|null $assistantViewModel */
+$assistantViewModel = $block->getData('tweakwise_assistant_view_model');
+if (!$assistantViewModel instanceof Assistant || !$assistantViewModel->isAvailable()) {
+    return;
+}
+
+$unavailableReason = $assistantViewModel->getUnavailableReason();
+$quotaMessages = [
+    'quota-reached' => __('The AI Assistant has reached its usage limit and is temporarily unavailable.')->render(),
+    'quota-unavailable' => __('The AI Assistant is unavailable because its usage quota could not be verified.')->render(),
+];
+$labels = [
+    'user' => __('You')->render(),
+    'assistant' => __('Assistant')->render(),
+    'responding' => __('Assistant is responding.')->render(),
+    'search' => __('Search')->render(),
+    'cancel' => __('Cancel')->render(),
+    'quota' => $quotaMessages,
+];
+$inputId = 'tw-assistant-input';
+?>
+<section class="tw-assistant-facet card mb-4"
+         data-tw-assistant
+         aria-label="<?= $escaper->escapeHtmlAttr(__('AI Assistant')) ?>"
+         x-data="initTweakwiseAssistant(<?= $escaper->escapeHtmlAttr($assistantViewModel->getJsConfig($labels)) ?>)">
+    <div class="flex items-center gap-3 mb-3">
+        <span class="relative flex shrink-0 items-center justify-center w-10 h-10 rounded-full bg-gray-800 text-white text-sm font-semibold" aria-hidden="true">
+            <?= $escaper->escapeHtml(__('AI')) ?>
+            <span class="absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full border-2 border-white <?= $unavailableReason ? 'bg-gray-400' : 'bg-green-500' ?>"
+                  :class="quotaReason ? 'bg-gray-400' : 'bg-green-500'"
+                  data-role="tw-assistant-status"></span>
+        </span>
+        <span class="flex flex-col min-w-0">
+            <strong class="text-md font-semibold"><?= $escaper->escapeHtml(__('AI Assistant')) ?></strong>
+            <span class="text-sm text-gray-600"><?= $escaper->escapeHtml(__('What are you looking for today?')) ?></span>
+        </span>
+    </div>
+    <button type="button"
+            class="flex items-center justify-between gap-2 w-full px-3 py-2 text-left text-sm text-gray-600 bg-gray-100 border border-container rounded-md hover:border-primary hover:bg-white"
+            data-role="tw-assistant-open"
+            x-show="!state.open"
+            :aria-expanded="state.open.toString()"
+            @click="open(true)"
+            aria-expanded="false"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Open product finder')) ?>">
+        <span><?= $escaper->escapeHtml(__('Open product finder to describe what you need')) ?></span>
+        <svg class="shrink-0" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </button>
+    <div class="grid gap-3" data-role="tw-assistant-panel" x-show="state.open" x-cloak>
+        <section class="flex flex-col gap-3 min-h-56 max-h-112 overflow-y-auto overscroll-contain p-2 bg-gray-100 border border-container rounded-lg"
+                 data-role="tw-assistant-messages"
+                 x-ref="messages"
+                 aria-live="polite"
+                 :aria-busy="pending.toString()"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Conversation')) ?>">
+            <div class="flex flex-col items-center justify-center gap-2 m-auto p-4 text-center text-sm text-gray-600"
+                 data-role="tw-assistant-empty"
+                 x-show="!state.messages.length">
+                <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.94 14.06 8 20l-1.94-5.94L0 12l6.06-1.94L8 4l1.94 6.06L16 12z" transform="translate(2 -1) scale(.85)"/>
+                    <path d="M19 3v4M17 5h4M19 15v4M17 17h4"/>
+                </svg>
+                <p><?= $escaper->escapeHtml(__('Describe your product preferences below to narrow down your search.')) ?></p>
+            </div>
+            <div class="flex flex-col gap-3" data-role="tw-assistant-thread">
+                <template x-for="(message, index) in state.messages" :key="index">
+                    <div class="flex flex-col gap-1" :class="message.role === 'user' ? 'items-end' : 'items-start'">
+                        <span class="text-xs text-gray-600"
+                              x-text="message.role === 'user' ? options.labels.user : options.labels.assistant"></span>
+                        <p class="max-w-[85%] px-3 py-2 text-sm rounded-lg whitespace-pre-wrap break-words"
+                           :class="message.role === 'user' ? 'bg-primary text-white' : 'bg-white border border-container'"
+                           x-text="messageText(message, index)"></p>
+                    </div>
+                </template>
+                <div class="flex flex-col items-start gap-1" role="status" aria-busy="true" x-show="pending" x-cloak>
+                    <span class="text-xs text-gray-600" x-text="options.labels.assistant"></span>
+                    <p class="flex gap-1 px-3 py-3 bg-white border border-container rounded-lg">
+                        <span class="sr-only" x-text="options.labels.responding"></span>
+                        <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce" aria-hidden="true"></span>
+                        <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]" aria-hidden="true"></span>
+                        <span class="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:300ms]" aria-hidden="true"></span>
+                    </p>
+                </div>
+            </div>
+            <p class="flex flex-col p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg"
+               role="alert"
+               data-role="tw-assistant-error"
+               x-show="error"
+               x-cloak>
+                <strong><?= $escaper->escapeHtml(__('Something went wrong.')) ?></strong>
+                <span><?= $escaper->escapeHtml(__('Search could not be completed. Try again.')) ?></span>
+            </p>
+            <p class="p-3 text-sm text-gray-600 bg-white border border-container rounded-lg"
+               role="status"
+               data-role="tw-assistant-quota"
+               x-show="quotaReason"
+               x-text="quotaMessage()"
+               <?= $unavailableReason ? '' : 'x-cloak' ?>><?= $unavailableReason ? $escaper->escapeHtml($quotaMessages[$unavailableReason]) : '' ?></p>
+        </section>
+        <form class="grid gap-2" data-role="tw-assistant-composer" novalidate @submit.prevent="onComposerSubmit()">
+            <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($inputId) ?>"><?= $escaper->escapeHtml(__('Describe what you need')) ?></label>
+            <textarea id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+                      class="form-input w-full text-sm resize-y"
+                      data-role="tw-assistant-input"
+                      x-ref="input"
+                      x-model="input"
+                      :disabled="pending || !!quotaReason"
+                      @keydown.enter="onEnter($event)"
+                      rows="3"
+                      maxlength="1000"
+                      placeholder="<?= $escaper->escapeHtmlAttr(__('Describe what you need in detail (e.g., leather tote under $200)...')) ?>"
+                      <?= $unavailableReason ? 'disabled' : '' ?>></textarea>
+            <button type="submit"
+                    class="btn btn-primary justify-center w-full disabled:opacity-50"
+                    data-role="tw-assistant-submit"
+                    :disabled="!controller && (!input.trim() || !!quotaReason)"
+                    x-text="pending ? options.labels.cancel : options.labels.search"
+                    disabled>
+                <?= $escaper->escapeHtml(__('Search')) ?>
+            </button>
+        </form>
+        <div class="flex items-center justify-between gap-2">
+            <button type="button" class="inline-flex items-center gap-1 text-sm text-primary hover:underline" data-role="tw-assistant-reset" @click="reset()">
+                <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                </svg>
+                <span><?= $escaper->escapeHtml(__('Reset')) ?></span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1 text-sm text-primary hover:underline" data-role="tw-assistant-close" x-ref="close" @click="close()">
+                <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568
+                             a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/>
+                </svg>
+                <span><?= $escaper->escapeHtml(__('Back to filters')) ?></span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<style>
+    .tw-assistant-open #facet-filter-form {
+        display: none;
+    }
+</style>
+
+<script>
+    'use strict';
+
+    function initTweakwiseAssistant(config) {
+        const WORD_DELAY = 60;
+        const SYSTEM_INPUT = /^(__tw_|product_list_)/;
+        const TOOLBAR_PARAMETERS = ['product_list_order', 'product_list_dir', 'product_list_limit', 'product_list_mode'];
+        const emptyState = () => ({
+            messages: [],
+            history: [],
+            open: false,
+            startUrl: null,
+            revealPending: false,
+            pageKey: null
+        });
+
+        return {
+            options: Object.assign({
+                endpoint: '',
+                storageKey: 'tw-assistant',
+                context: {},
+                selectedFacets: [],
+                searchTerm: null,
+                unavailableReason: null,
+                labels: {}
+            }, config['Tweakwise_Magento2Tweakwise/js/assistant'] || {}),
+            filterBlockSelector: '.block.filter',
+            filterFormSelector: '#facet-filter-form',
+            searchInputSelector: '#search',
+            state: emptyState(),
+            input: '',
+            pending: false,
+            error: false,
+            quotaReason: null,
+            controller: null,
+            pendingRequest: null,
+            requestId: 0,
+            revealIndex: null,
+            revealText: '',
+            revealTimer: null,
+
+            init() {
+                this.state = this.loadState();
+                this.syncPageContext();
+
+                if (this.options.unavailableReason) {
+                    this.showQuota(this.options.unavailableReason);
+                }
+
+                if (this.state.open) {
+                    this.open(false);
+                }
+
+                if (this.state.revealPending) {
+                    this.state.revealPending = false;
+                    this.saveState();
+                    this.revealLastMessage();
+                    if (this.state.open && !this.quotaReason) {
+                        this.focusInput();
+                    }
+                }
+            },
+
+            // ------- State
+
+            /**
+             * A conversation belongs to the page it was started on. It continues on another page only when the
+             * assistant loaded that page as its result.
+             */
+            syncPageContext() {
+                const pageKey = this.getPageKey();
+                if (this.state.pageKey && this.state.pageKey !== pageKey && !this.state.revealPending) {
+                    this.state = emptyState();
+                }
+
+                this.state.pageKey = pageKey;
+                this.saveState();
+            },
+
+            /**
+             * The signed context is the same for every search, so the search term identifies a search results page.
+             * On category pages only the assistant adds a search term, so it stays part of the same page.
+             */
+            getPageKey() {
+                const context = this.options.context || {};
+                if (!context.hash) {
+                    return null;
+                }
+
+                return context.type === 'search' ? context.hash + '|' + (this.options.searchTerm || '') : context.hash;
+            },
+
+            loadState() {
+                try {
+                    const stored = JSON.parse(window.sessionStorage.getItem(this.options.storageKey) || 'null');
+                    if (stored && Array.isArray(stored.messages) && Array.isArray(stored.history)) {
+                        return Object.assign(emptyState(), stored);
+                    }
+                } catch (e) {
+                    // Ignore unavailable or corrupt storage
+                }
+
+                return emptyState();
+            },
+
+            saveState() {
+                try {
+                    window.sessionStorage.setItem(this.options.storageKey, JSON.stringify(this.state));
+                } catch (e) {
+                    // Storage can be unavailable (private mode, quota), the conversation then lasts for this page only
+                }
+            },
+
+            // ------- Panel
+
+            open(focus) {
+                this.setFiltersHidden(true);
+                this.state.open = true;
+                this.saveState();
+                this.scrollToBottom();
+                if (focus) {
+                    this.focusInput();
+                }
+            },
+
+            close() {
+                this.setFiltersHidden(false);
+                this.state.open = false;
+                this.saveState();
+                this.$nextTick(() => this.$root.querySelector('[data-role="tw-assistant-open"]').focus());
+            },
+
+            setFiltersHidden(hidden) {
+                const filterBlock = this.$root.closest(this.filterBlockSelector);
+                if (filterBlock) {
+                    filterBlock.classList.toggle('tw-assistant-open', hidden);
+                }
+            },
+
+            reset() {
+                const startUrl = this.state.startUrl;
+                const navigate = startUrl && startUrl !== window.location.href;
+                this.abort();
+                this.stopReveal();
+                // The start page adopts the cleared conversation, so the panel stays open there
+                this.state = Object.assign(emptyState(), {
+                    open: true,
+                    pageKey: navigate ? null : this.getPageKey()
+                });
+                this.saveState();
+                this.error = false;
+                this.input = '';
+                this.pending = false;
+
+                if (navigate) {
+                    this.navigate(startUrl);
+                    return;
+                }
+
+                this.focusInput();
+            },
+
+            // ------- Messages
+
+            onEnter(event) {
+                if (event.shiftKey || event.isComposing || event.keyCode === 229) {
+                    return;
+                }
+
+                event.preventDefault();
+                this.submit();
+            },
+
+            onComposerSubmit() {
+                if (this.controller) {
+                    this.cancel();
+                    return;
+                }
+
+                this.submit();
+            },
+
+            submit() {
+                const content = (this.input || '').trim();
+                if (!content || this.controller || this.pending || this.quotaReason) {
+                    return;
+                }
+
+                const previousMessages = this.state.messages.slice();
+                const messages = previousMessages.concat([{role: 'user', content: content}]);
+
+                this.stopReveal();
+                this.error = false;
+                this.state.messages = messages;
+                this.state.startUrl = this.state.startUrl || window.location.href;
+                this.saveState();
+                this.input = '';
+                this.request(messages, previousMessages, content);
+                this.pending = true;
+                this.scrollToBottom();
+            },
+
+            cancel() {
+                const pendingRequest = this.pendingRequest;
+                this.abort();
+                this.pending = false;
+                if (pendingRequest) {
+                    this.state.messages = pendingRequest.previousMessages;
+                    this.saveState();
+                    this.input = pendingRequest.content;
+                }
+                this.focusInput();
+            },
+
+            abort() {
+                this.requestId++;
+                if (this.controller) {
+                    this.controller.abort();
+                }
+                this.controller = null;
+                this.pendingRequest = null;
+            },
+
+            request(messages, previousMessages, content) {
+                const requestId = ++this.requestId;
+                const controller = new AbortController();
+                const body = new URLSearchParams();
+
+                this.controller = controller;
+                this.pendingRequest = {previousMessages: previousMessages, content: content};
+
+                body.append('form_key', hyva.getFormKey());
+                body.append('payload', JSON.stringify({
+                    messages: messages,
+                    history: this.state.history,
+                    selectedFacets: this.options.selectedFacets,
+                    searchTerm: this.options.searchTerm,
+                    context: this.options.context,
+                    toolbar: this.getToolbarParameters()
+                }));
+
+                fetch(this.options.endpoint, {
+                    method: 'POST',
+                    body: body,
+                    credentials: 'same-origin',
+                    headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+                    signal: controller.signal
+                }).then((response) => response.json().catch(() => null).then((data) => {
+                    if (!response.ok || !data || !Array.isArray(data.messages)) {
+                        throw data || {};
+                    }
+
+                    return data;
+                })).then((data) => {
+                    if (requestId !== this.requestId) {
+                        return;
+                    }
+
+                    this.controller = null;
+                    this.pendingRequest = null;
+                    this.handleSuccess(data);
+                }).catch((error) => {
+                    if (requestId !== this.requestId || (error && error.name === 'AbortError')) {
+                        return;
+                    }
+
+                    this.controller = null;
+                    this.pendingRequest = null;
+                    this.handleError(error || {});
+                });
+            },
+
+            handleSuccess(data) {
+                this.state.messages = data.messages.filter(
+                    (message) => message && typeof message.content === 'string'
+                );
+                this.state.history = Array.isArray(data.history) ? data.history : [];
+                this.state.revealPending = true;
+                this.state.open = true;
+                this.saveState();
+
+                if (!this.loadResultWithAjax(data)) {
+                    this.navigate(data.url);
+                }
+            },
+
+            handleError(error) {
+                this.pending = false;
+                if (error.reason && this.options.labels.quota && this.options.labels.quota[error.reason]) {
+                    this.showQuota(error.reason);
+                } else {
+                    this.error = true;
+                }
+                this.scrollToBottom();
+                this.focusInput();
+            },
+
+            // ------- Results
+
+            /**
+             * Loads the result through the existing ajax navigation, this re-renders the layered navigation and
+             * thereby this component. Returns false when the result requires a full page load.
+             */
+            loadResultWithAjax(data) {
+                const form = document.querySelector(this.filterFormSelector);
+                const navigation = form ? Alpine.$data(form) : null;
+                if (!data.ajax || !navigation || !navigation.ajaxFilters
+                    || typeof navigation.ajaxUpdateBlocks !== 'function'
+                    || !form.querySelector('input[name="__tw_hash"]')
+                ) {
+                    return false;
+                }
+
+                const params = new URLSearchParams();
+                form.querySelectorAll('input[type="hidden"]').forEach((input) => {
+                    if (input.name && SYSTEM_INPUT.test(input.name)) {
+                        params.append(input.name, input.value);
+                    }
+                });
+                Object.entries(data.filters || {}).forEach(([key, value]) => {
+                    params.delete(key);
+                    (Array.isArray(value) ? value : [value]).forEach((item) => {
+                        params.append(Array.isArray(value) ? key + '[]' : key, item);
+                    });
+                });
+                if (!navigation.ajaxCache) {
+                    params.set('_', Date.now());
+                }
+
+                navigation.ajaxStartLoader();
+                fetch(`${navigation.ajaxEndpoint}?${params}`, {cache: navigation.ajaxCache ? 'default' : 'no-cache'})
+                    .then((response) => response.json())
+                    .then((response) => {
+                        if (!response || typeof response.html !== 'string') {
+                            this.navigate(data.url);
+                            return;
+                        }
+
+                        window.history.pushState(
+                            {html: response.html, canonical: response.canonical},
+                            '',
+                            this.getResultUrl(data, response, navigation)
+                        );
+                        const searchInput = document.querySelector(this.searchInputSelector);
+                        if (searchInput) {
+                            searchInput.value = data.searchTerm || '';
+                        }
+                        navigation.ajaxUpdateBlocks(response.html);
+                        navigation.ajaxUpdateCanonical(response.canonical);
+                        this.finishWhenNotRendered(data);
+                    })
+                    .catch(() => this.navigate(data.url))
+                    .finally(() => navigation.ajaxStopLoader());
+
+                return true;
+            },
+
+            /**
+             * The result normally re-renders this component, which shows the answer. Show it here when it was not
+             * re-rendered, so the component does not stay pending.
+             */
+            finishWhenNotRendered(data) {
+                if (!document.documentElement.contains(this.$root)) {
+                    return;
+                }
+
+                this.options.searchTerm = data.searchTerm || null;
+                this.state.pageKey = this.getPageKey();
+                this.state.revealPending = false;
+                this.saveState();
+                this.pending = false;
+                this.revealLastMessage();
+            },
+
+            /**
+             * With path slugs the ajax response has the slug url of the result, the mapped url uses query parameters.
+             */
+            getResultUrl(data, response, navigation) {
+                if (navigation.urlStrategy !== 'path' || this.options.context.type !== 'category' || !response.url) {
+                    return data.url;
+                }
+
+                return new URL(response.url, window.location.origin).toString();
+            },
+
+            navigate(url) {
+                window.location.assign(url);
+            },
+
+            getToolbarParameters() {
+                const result = {};
+                new URLSearchParams(window.location.search).forEach((value, key) => {
+                    if (TOOLBAR_PARAMETERS.includes(key)) {
+                        result[key] = value;
+                    }
+                });
+
+                return result;
+            },
+
+            // ------- Rendering
+
+            messageText(message, index) {
+                return index === this.revealIndex ? this.revealText : message.content;
+            },
+
+            quotaMessage() {
+                return (this.quotaReason && this.options.labels.quota && this.options.labels.quota[this.quotaReason]) || '';
+            },
+
+            showQuota(reason) {
+                this.quotaReason = reason;
+                this.error = false;
+            },
+
+            revealLastMessage() {
+                const messages = this.state.messages;
+                let index = messages.length - 1;
+                while (index >= 0 && messages[index].role === 'user') {
+                    index--;
+                }
+
+                const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (index < 0 || reduceMotion) {
+                    this.scrollToBottom();
+                    return;
+                }
+
+                const words = messages[index].content.split(/(\s+)/);
+                let position = 0;
+                this.revealIndex = index;
+                this.revealText = '';
+                const step = () => {
+                    this.revealText += words.slice(position, position + 2).join('');
+                    position += 2;
+                    this.scrollToBottom();
+                    if (position < words.length) {
+                        this.revealTimer = window.setTimeout(step, WORD_DELAY);
+                    } else {
+                        this.revealTimer = null;
+                        this.revealIndex = null;
+                    }
+                };
+                step();
+            },
+
+            stopReveal() {
+                if (this.revealTimer) {
+                    window.clearTimeout(this.revealTimer);
+                    this.revealTimer = null;
+                }
+                this.revealIndex = null;
+            },
+
+            focusInput() {
+                this.$nextTick(() => this.$refs.input.focus());
+            },
+
+            scrollToBottom() {
+                this.$nextTick(() => {
+                    const element = this.$refs.messages;
+                    if (element) {
+                        element.scrollTop = element.scrollHeight;
+                    }
+                });
+            }
+        };
+    }
+</script>
