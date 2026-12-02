@@ -19,7 +19,7 @@ $eventsData = $viewModel->getEventsData($twRequestId);
 ?>
 
 <div x-data='{
-    eventsData: <?= $eventsData ?>,
+    eventsData: <?= $escaper->escapeHtmlAttr($eventsData) ?>,
     bindItemClickEventsConfig: {
         productListSelector: ".products.wrapper",
         productSelector: ".product-item",
