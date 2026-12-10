@@ -9,8 +9,8 @@ Hyvä Themes Compatibility module for [Tweakwise_Magento2Tweakwise](https://gith
 ## AI Shopping Assistant
 
 The Tweakwise AI Shopping Assistant is rendered at the top of the Hyvä layered navigation on category and search pages.
-It uses the configuration and backend of Tweakwise_Magento2Tweakwise (`Tweakwise > AI Shopping Assistant > Enabled`)
-and is only shown when the assistant is also enabled for the filter template in Tweakwise.
+It uses the backend of Tweakwise_Magento2Tweakwise and is shown when Tweakwise enables the assistant for the page
+(on the filter template in Tweakwise). There is no Magento setting: enabling or disabling the assistant is done in Tweakwise.
 Rebuild the Hyvä theme styles after installing or updating this module, so its Tailwind classes are included.
 
 ## Contributors
