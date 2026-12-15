@@ -8,12 +8,12 @@ use DOMDocument;
 use DOMXPath;
 use Emico\AttributeLanding\Api\Data\LandingPageInterface;
 use Emico\AttributeLanding\Api\UrlRewriteGeneratorInterface;
-use Emico\AttributeLanding\Block\OverviewPage\View;
 use Emico\CodeCept\Test\Unit;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Escaper;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Translate\InlineInterface;
+use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\TemplateEngine\Php;
 use Magento\Framework\ZendEscaper;
 use Mockery;
@@ -30,6 +30,10 @@ class OverviewPageViewTemplateTest extends Unit
 
     public function testLandingPageLinkContainsCategoryUrlSuffix(): void
     {
+        if (!interface_exists(UrlRewriteGeneratorInterface::class)) {
+            $this->markTestSkipped('Emico_AttributeLanding is not installed');
+        }
+
         $landingPage = $this->createLandingPage(UrlRewriteGeneratorInterface::class);
         $landingPage->shouldReceive('getUrlRewriteRequestPath')->andReturn('red-pants.html');
 
@@ -52,7 +56,8 @@ class OverviewPageViewTemplateTest extends Unit
 
     private function renderLandingPageLink(MockInterface $landingPage): string
     {
-        $block = Mockery::mock(View::class);
+        // The template only renders for Emico_AttributeLanding, which is not a dependency of this module
+        $block = Mockery::mock(Template::class);
         $block->shouldReceive('getContentFirst')->andReturn('');
         $block->shouldReceive('getContentLast')->andReturn('');
         $block->shouldReceive('getLandingPages')->andReturn([$landingPage]);
