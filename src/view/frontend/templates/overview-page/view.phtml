@@ -5,8 +5,14 @@
 <div><?= /* @noEscape */ $block->getContentFirst()?></div>
 <div class="landingpages-grid grid sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4">
     <?php foreach ($block->getLandingPages() as $landingPage): ?>
+        <?php
+        // Includes the category URL suffix when it is appended to landing page URLs
+        $landingPageUrl = $landingPage instanceof \Emico\AttributeLanding\Api\UrlRewriteGeneratorInterface
+            ? $landingPage->getUrlRewriteRequestPath()
+            : $landingPage->getUrlPath();
+        ?>
         <div class="m-2">
-            <a href="<?= $escaper->escapeUrl($landingPage->getUrlPath()) ?>"><?= $escaper->escapeHtml($landingPage->getHeading() ?: $landingPage->getName()) ?>
+            <a href="<?= $escaper->escapeUrl($landingPageUrl) ?>"><?= $escaper->escapeHtml($landingPage->getHeading() ?: $landingPage->getName()) ?>
                 <img src="<?= $escaper->escapeHtmlAttr($block->getLandingPageImage($landingPage))?>" />
             </a>
         </div>
