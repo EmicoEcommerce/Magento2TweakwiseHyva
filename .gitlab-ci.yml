@@ -69,7 +69,7 @@ magento-module/test/functional:
     - $COMPOSER_COMMAND config --global http-basic.repo.magento.com $MAGENTO_USERNAME $MAGENTO_PASSWORD
     - $COMPOSER_COMMAND config --global http-basic.hyva-themes.repo.packagist.com token $HYVA_PASSWORD
     - $COMPOSER_COMMAND config --json repositories.hyva-themes '{"type":"composer","url":"https://hyva-themes.repo.packagist.com/'"$HYVA_PACKAGIST_ORG_TOKEN"'/","only":["hyva-themes/*"]}'
-    - $COMPOSER_COMMAND config --global -- bearer.git.emico.io ${GITLAB_TOKEN}
+    - $COMPOSER_COMMAND config --global -- bearer.git.emico.io ${CI_JOB_TOKEN}
     - if [ "${DISABLE_DEPENDENCY_AUDIT}" = "true" ]; then
       $COMPOSER_COMMAND config allow-plugins.magento/composer-dependency-version-audit-plugin false;
       $COMPOSER_COMMAND config allow-plugins.magento/magento-composer-installer true;
